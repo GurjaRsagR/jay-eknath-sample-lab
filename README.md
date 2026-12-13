@@ -9,7 +9,7 @@ Open `index.html` in a modern browser. The dashboard works offline and creates `
 ## Use
 
 1. Select **Receive a part**, enter the part, supplier, lot, received-by name, quantity, and received date.
-2. Save the sample. The dashboard creates a unique ID such as `TTR-20261213-001`, displays its barcode, and opens a print-ready label.
+2. Save the quantity as separate samples. For quantity `2`, the dashboard creates `TTR-20261213-001` and `TTR-20261213-002`, each in an individual row with its own barcode.
 3. Use **Export Excel** to download all saved sample records as `R-and-D-Testing-Lab-Sample-Register.xlsx`.
 
 The initial status is **Awaiting test**. Records stay in this browser; this starter does not include user accounts, shared storage, or status editing.

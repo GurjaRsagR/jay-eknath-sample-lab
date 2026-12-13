@@ -127,7 +127,7 @@ function renderSamples() {
     const name = document.createElement("strong");
     name.textContent = sample.partName;
     const number = document.createElement("span");
-    number.textContent = sample.partNumber;
+    number.textContent = `${sample.partNumber} · Unit ${sample.unitNumber || 1}`;
     details.append(name, number);
     part.append(icon, details);
     partCell.append(part);
@@ -344,6 +344,7 @@ function exportExcel() {
     "Lot / Batch Number": sample.lotNumber,
     "Received By": sample.receivedBy,
     "Quantity Received": sample.quantity,
+    "Unit Number": sample.unitNumber || 1,
     "Received Date": sample.receivedDate,
     "Testing Status": STATUS_LABELS[sample.status] || STATUS_LABELS.pending,
     "Testing Notes": sample.notes
@@ -362,32 +363,40 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const values = new FormData(form);
-  const sample = {
-    id: nextId(),
+  const quantity = Number(values.get("quantity"));
+  const common = {
     partNumber: String(values.get("partNumber")).trim(),
     partName: String(values.get("partName")).trim(),
     supplier: String(values.get("supplier")).trim(),
     lotNumber: String(values.get("lotNumber")).trim(),
     receivedBy: String(values.get("receivedBy")).trim(),
-    quantity: Number(values.get("quantity")),
     receivedDate: String(values.get("receivedDate")),
     notes: String(values.get("notes")).trim(),
-    status: "pending",
-    createdAt: new Date().toISOString()
   };
-  if (!sample.partNumber || !sample.partName || !sample.supplier || !sample.receivedBy || !Number.isInteger(sample.quantity) || sample.quantity < 1) {
+  if (!common.partNumber || !common.partName || !common.supplier || !common.receivedBy || !Number.isInteger(quantity) || quantity < 1) {
     document.querySelector("#form-error").textContent = "Check the required details. Quantity must be at least 1.";
     return;
   }
-  samples = [sample, ...samples];
+  const created = [];
+  for (let unit = 1; unit <= quantity; unit++) {
+    created.push({
+      ...common,
+      id: nextId(),
+      quantity: 1,
+      unitNumber: unit,
+      status: "pending",
+      createdAt: new Date().toISOString()
+    });
+    samples = [created.at(-1), ...samples];
+  }
   if (!saveSamples()) {
-    samples.shift();
+    samples = samples.filter((sample) => !created.some((createdSample) => createdSample.id === sample.id));
     return;
   }
   dialog.close();
   renderSamples();
-  openLabel(sample);
-  showToast("Sample saved and barcode generated.");
+  openLabel(created[0]);
+  showToast(`${created.length} sample${created.length > 1 ? "s" : ""} saved with unique barcodes.`);
 });
 
 document.querySelector("#today-date").textContent = new Intl.DateTimeFormat("en-IN", {
