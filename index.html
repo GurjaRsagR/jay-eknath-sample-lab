@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Jay Eknath | Sample Lab</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23eeeaff'/%3E%3Ctext x='20' y='25' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%236959df'%3EJE%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Jay Eknath Sample Lab home">
+          <span class="brand-mark">JE</span>
+          <span class="brand-name">jay eknath<span>sample lab</span></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="navigation" aria-label="Main navigation">
+          <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span> Dashboard</a>
+          <a class="nav-link" href="#samples"><span class="nav-icon">▤</span> Samples</a>
+          <a class="nav-link" href="#intake"><span class="nav-icon">＋</span> Receive part</a>
+        </nav>
+        <div class="sidebar-note">
+          <div class="note-icon">✳</div>
+          <strong>Sample tracking, made simple.</strong>
+          <p>Har part ka record aur barcode ek hi jagah.</p>
+        </div>
+        <div class="profile">
+          <div class="avatar">JE</div>
+          <div><strong>Jay Eknath</strong><span>Testing workspace</span></div>
+          <span class="profile-dots">···</span>
+        </div>
+      </aside>
+
+      <main class="main-content" id="overview">
+        <header class="topbar">
+          <div class="breadcrumb">Workspace <span>/</span> <strong>Dashboard</strong></div>
+          <div class="topbar-right">
+            <span class="today-date" id="today-date"></span>
+            <div class="avatar avatar-small">JE</div>
+          </div>
+        </header>
+
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">SAMPLE MANAGEMENT</p>
+            <h1>Good day, Jay <span class="wave">✳</span></h1>
+            <p class="subheading">Incoming parts ko receive karein, track karein aur test ke liye ready rakhein.</p>
+          </div>
+          <button class="button button-primary" id="new-sample-button"><span>＋</span> Receive a part</button>
+        </section>
+
+        <section class="stats-grid" aria-label="Sample summary">
+          <article class="stat-card">
+            <div class="stat-top"><span>Total samples</span><span class="stat-icon icon-lilac">▤</span></div>
+            <div class="stat-value" id="total-count">0</div>
+            <div class="stat-foot">All received parts</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Awaiting test</span><span class="stat-icon icon-amber">◷</span></div>
+            <div class="stat-value" id="pending-count">0</div>
+            <div class="stat-foot">Ready for testing</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Testing</span><span class="stat-icon icon-blue">⌁</span></div>
+            <div class="stat-value" id="testing-count">0</div>
+            <div class="stat-foot">Currently in progress</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Completed</span><span class="stat-icon icon-green">✓</span></div>
+            <div class="stat-value" id="completed-count">0</div>
+            <div class="stat-foot">Testing finished</div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <section class="panel samples-panel" id="samples">
+            <div class="panel-heading">
+              <div><h2>Recent samples</h2><p>Latest received parts aur unka test status.</p></div>
+              <div class="table-actions">
+                <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Search samples..." aria-label="Search samples"></label>
+                <button class="button button-secondary" id="export-button"><span>⇩</span> Export Excel</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>PART / SAMPLE</th><th>SUPPLIER</th><th>RECEIVED</th><th>STATUS</th><th>BARCODE ID</th></tr></thead>
+                <tbody id="sample-table-body"></tbody>
+              </table>
+              <div class="empty-state" id="empty-state">
+                <div class="empty-icon">▤</div>
+                <strong>Abhi koi sample nahi hai</strong>
+                <p>Incoming part ka record banane ke liye “Receive a part” click karein.</p>
+                <button class="button button-secondary" id="empty-add-button">＋ Add first sample</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="panel quick-panel">
+            <div class="panel-heading"><div><h2>Quick guide</h2><p>Sample receive karne ke 3 steps.</p></div></div>
+            <ol class="guide-list">
+              <li><span class="guide-number">01</span><div><strong>Part details bharein</strong><p>Part no., supplier, quantity aur lot details.</p></div></li>
+              <li><span class="guide-number">02</span><div><strong>Barcode generate karein</strong><p>Unique ID apne-aap banega. Label print karein.</p></div></li>
+              <li><span class="guide-number">03</span><div><strong>Excel export karein</strong><p>Saare sample records .xlsx file mein download karein.</p></div></li>
+            </ol>
+            <div class="privacy-note"><span>●</span> Data isi browser mein save hota hai.</div>
+          </aside>
+        </section>
+        <footer class="footer">Jay Eknath Sample Lab <span>·</span> Simple, organized sample tracking</footer>
+      </main>
+    </div>
+
+    <dialog class="modal" id="sample-dialog">
+      <form class="sample-form" id="sample-form">
+        <div class="modal-heading">
+          <div><p class="eyebrow">NEW SAMPLE</p><h2>Receive a part</h2><p>Part ki details add karein. Barcode ID automatically banega.</p></div>
+          <button class="close-button" type="button" id="close-dialog" aria-label="Close">×</button>
+        </div>
+        <div class="form-grid">
+          <label>Part number <span class="required">*</span><input name="partNumber" required maxlength="40" placeholder="e.g. BRK-204"></label>
+          <label>Part name <span class="required">*</span><input name="partName" required maxlength="80" placeholder="e.g. Brake bracket"></label>
+          <label>Supplier <span class="required">*</span><input name="supplier" required maxlength="80" placeholder="Supplier name"></label>
+          <label>Lot / batch number<input name="lotNumber" maxlength="40" placeholder="e.g. LOT-1008"></label>
+          <label>Quantity received <span class="required">*</span><input name="quantity" type="number" min="1" step="1" required value="1"></label>
+          <label>Received date <span class="required">*</span><input name="receivedDate" type="date" required></label>
+          <label class="full-width">Testing notes<textarea name="notes" rows="3" maxlength="300" placeholder="Condition, test requirements, or other notes..."></textarea></label>
+        </div>
+        <div class="barcode-preview">
+          <div><span class="preview-label">AUTO-GENERATED BARCODE ID</span><strong id="next-barcode-id"></strong></div>
+          <svg id="preview-barcode" role="img" aria-label="Barcode preview"></svg>
+        </div>
+        <div class="form-error" id="form-error" role="alert"></div>
+        <div class="modal-actions"><button class="button button-secondary" type="button" id="cancel-dialog">Cancel</button><button class="button button-primary" type="submit">Save sample &amp; generate barcode <span>→</span></button></div>
+      </form>
+    </dialog>
+
+    <dialog class="modal label-modal" id="label-dialog">
+      <div class="label-content">
+        <button class="close-button label-close" type="button" id="close-label" aria-label="Close">×</button>
+        <p class="eyebrow">SAMPLE LABEL</p>
+        <h2 id="label-part"></h2>
+        <p class="label-description" id="label-description"></p>
+        <svg id="label-barcode" role="img" aria-label="Sample barcode"></svg>
+        <strong class="label-id" id="label-id"></strong>
+        <div class="label-meta"><span id="label-supplier"></span><span id="label-date"></span></div>
+        <div class="modal-actions"><button class="button button-secondary" type="button" id="close-label-bottom">Close</button><button class="button button-primary" type="button" id="print-label">Print label <span>⎙</span></button></div>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
