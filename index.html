@@ -7,8 +7,8 @@
     <meta name="application-name" content="Tata Toyo Radiator R&amp;D Testing Lab">
     <title>Tata Toyo Radiator | R&amp;D Testing Lab</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23eeeaff'/%3E%3Ctext x='20' y='25' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%236959df'%3ERD%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css">
-    <script src="app.js" defer></script>
+    <link rel="stylesheet" href="styles.css?v=storage-map-1">
+    <script src="app.js?v=storage-map-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -21,6 +21,7 @@
         <nav class="navigation" aria-label="Main navigation">
           <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span> Dashboard</a>
           <a class="nav-link" href="#samples"><span class="nav-icon">▤</span> Samples</a>
+          <a class="nav-link" href="#storage"><span class="nav-icon">▥</span> Storage</a>
           <a class="nav-link" href="#intake"><span class="nav-icon">＋</span> Receive part</a>
         </nav>
         <div class="sidebar-note">
@@ -87,7 +88,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>PART / SAMPLE</th><th>SUPPLIER</th><th>RECEIVED BY</th><th>RECEIVED</th><th>STATUS</th><th>BARCODE ID</th></tr></thead>
+                <thead><tr><th>PART / SAMPLE</th><th>SUPPLIER</th><th>RECEIVED BY</th><th>LOCATION</th><th>RECEIVED</th><th>STATUS</th><th>BARCODE ID</th></tr></thead>
                 <tbody id="sample-table-body"></tbody>
               </table>
               <div class="empty-state" id="empty-state">
@@ -105,9 +106,33 @@
               <li><span class="guide-number">01</span><div><strong>Enter part details</strong><p>Add the part number, supplier, quantity, and lot details.</p></div></li>
               <li><span class="guide-number">02</span><div><strong>Generate a barcode</strong><p>A unique ID is generated automatically. Print the label.</p></div></li>
               <li><span class="guide-number">03</span><div><strong>Export to Excel</strong><p>Download all sample records as an .xlsx file.</p></div></li>
+              <li><span class="guide-number">04</span><div><strong>Assign a rack location</strong><p>Choose a location and tap an empty shelf slot.</p></div></li>
             </ol>
             <div class="privacy-note"><span>●</span> Data is saved in this browser.</div>
           </aside>
+        </section>
+        <section class="panel storage-panel" id="storage">
+          <div class="panel-heading storage-heading">
+            <div>
+              <p class="eyebrow">PHYSICAL INVENTORY</p>
+              <h2>Sample storage map</h2>
+              <p>Choose a location, then select an empty shelf slot to place a sample.</p>
+            </div>
+            <div class="storage-controls">
+              <div id="location-tabs" class="location-tabs" aria-label="Storage locations"></div>
+              <button class="button button-secondary" id="add-location-button" type="button">＋ Add location</button>
+            </div>
+          </div>
+          <div class="storage-summary">
+            <div><span class="storage-pulse"></span><strong id="active-location-name">Location 1</strong><span>· Rack 1</span></div>
+            <div class="storage-counts"><span id="location-capacity">0 / 30 occupied</span><span id="location-state" class="location-state">EMPTY</span></div>
+          </div>
+          <div class="rack">
+            <div class="rack-topline"><span>INDUSTRIAL RACK 01</span><span>CAPACITY · 30 SAMPLES</span></div>
+            <div id="rack-shelves" class="rack-shelves"></div>
+            <div class="rack-foot"><span>RACK 1</span><span>Tap any empty slot to place a sample</span></div>
+          </div>
+          <div class="rack-legend"><span><i class="legend-dot slot-empty-dot"></i> Empty slot</span><span><i class="legend-dot slot-full-dot"></i> Occupied</span><span><i class="legend-dot slot-selected-dot"></i> Select to assign</span></div>
         </section>
         <footer class="footer">Tata Toyo Radiator · R&amp;D Testing Lab <span>·</span> Designed &amp; Developed by Sagar Chauhan</footer>
       </main>
@@ -148,6 +173,24 @@
         <strong class="label-id" id="label-id"></strong>
         <div class="label-meta"><span id="label-supplier"></span><span id="label-received-by"></span><span id="label-date"></span></div>
         <div class="modal-actions"><button class="button button-secondary" type="button" id="close-label-bottom">Close</button><button class="button button-primary" type="button" id="print-label">Print label <span>⎙</span></button></div>
+      </div>
+    </dialog>
+    <dialog class="modal slot-modal" id="slot-dialog">
+      <div class="slot-dialog-content">
+        <button class="close-button slot-close" type="button" id="close-slot-dialog" aria-label="Close">×</button>
+        <p class="eyebrow">RACK SLOT</p>
+        <h2 id="slot-dialog-title">Assign sample</h2>
+        <p class="slot-dialog-location" id="slot-dialog-location"></p>
+        <form id="slot-assign-form">
+          <label for="slot-sample-select">Choose an unassigned sample</label>
+          <select id="slot-sample-select" required></select>
+          <div class="slot-empty-message" id="slot-empty-message" hidden>All samples are already assigned. Receive a part first.</div>
+          <div class="modal-actions"><button class="button button-secondary" type="button" id="cancel-slot-dialog">Cancel</button><button class="button button-primary" id="assign-slot-button" type="submit">Assign to slot</button></div>
+        </form>
+        <div id="occupied-slot-details" hidden>
+          <div class="occupied-sample-card"><span>STORED SAMPLE</span><strong id="occupied-sample-id"></strong><p id="occupied-sample-name"></p></div>
+          <div class="modal-actions"><button class="button button-secondary" type="button" id="remove-from-slot-button">Remove from slot</button><button class="button button-primary" type="button" id="print-stored-label-button">View barcode label</button></div>
+        </div>
       </div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

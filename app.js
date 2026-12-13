@@ -1,6 +1,9 @@
 "use strict";
 
 const STORAGE_KEY = "jay-eknath-sample-lab-v1";
+const LOCATIONS_KEY = "jay-eknath-storage-locations-v1";
+const SHELVES = ["Top shelf", "Middle shelf", "Bottom shelf"];
+const SLOTS_PER_SHELF = 10;
 const CODE39 = {
   "0": "nnnwwnwnn", "1": "wnnwnnnnw", "2": "nnwwnnnnw", "3": "wnwwnnnnn",
   "4": "nnnwwnnnw", "5": "wnnwwnnnn", "6": "nnwwwnnnn", "7": "nnnwnnwnw",
@@ -18,8 +21,13 @@ const STATUS_LABELS = { pending: "Awaiting test", testing: "Testing", completed:
 const form = document.querySelector("#sample-form");
 const dialog = document.querySelector("#sample-dialog");
 const labelDialog = document.querySelector("#label-dialog");
+const slotDialog = document.querySelector("#slot-dialog");
 const toast = document.querySelector("#toast");
 let samples = loadSamples();
+let locations = loadLocations();
+let activeLocation = locations[0];
+let activeSlot = "";
+let occupiedSampleId = "";
 let toastTimer;
 
 function loadSamples() {
@@ -31,6 +39,30 @@ function loadSamples() {
     console.error("Could not read saved samples.", error);
     return [];
   }
+}
+
+function loadLocations() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCATIONS_KEY) || '["Location 1"]');
+    if (!Array.isArray(saved) || !saved.length || saved.some((location) => typeof location !== "string")) {
+      throw new Error("Stored locations must be a non-empty list of names.");
+    }
+    return [...new Set(saved)];
+  } catch (error) {
+    console.error("Could not read saved storage locations.", error);
+    return ["Location 1"];
+  }
+}
+
+function saveLocations() {
+  try {
+    localStorage.setItem(LOCATIONS_KEY, JSON.stringify(locations));
+  } catch (error) {
+    console.error("Could not save storage locations.", error);
+    showToast("Could not save the new location in this browser.");
+    return false;
+  }
+  return true;
 }
 
 function saveSamples() {
@@ -110,7 +142,7 @@ function renderSamples() {
   const body = document.querySelector("#sample-table-body");
   const query = document.querySelector("#search-input").value.trim().toLowerCase();
   const filtered = samples.filter((sample) =>
-    [sample.partNumber, sample.partName, sample.supplier, sample.receivedBy, sample.id, sample.lotNumber]
+    [sample.partNumber, sample.partName, sample.supplier, sample.receivedBy, sample.id, sample.lotNumber, sample.location]
       .some((value) => String(value || "").toLowerCase().includes(query))
   );
   body.replaceChildren();
@@ -131,7 +163,7 @@ function renderSamples() {
     details.append(name, number);
     part.append(icon, details);
     partCell.append(part);
-    row.append(partCell, createCell(sample.supplier), createCell(sample.receivedBy || "—"), createCell(formatDate(sample.receivedDate)));
+    row.append(partCell, createCell(sample.supplier), createCell(sample.receivedBy || "—"), createCell(sample.location || "Unassigned"), createCell(formatDate(sample.receivedDate)));
 
     const statusCell = document.createElement("td");
     const status = document.createElement("select");
@@ -184,6 +216,112 @@ function renderSamples() {
   document.querySelector("#completed-count").textContent = String(samples.filter((item) => item.status === "completed").length);
 }
 
+function getSlotKey(location, shelf, slotNumber) {
+  return `${location} / Rack 1 / ${shelf} / Slot ${String(slotNumber).padStart(2, "0")}`;
+}
+
+function renderStorage() {
+  const tabs = document.querySelector("#location-tabs");
+  tabs.replaceChildren();
+  for (const location of locations) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = `location-tab${location === activeLocation ? " active" : ""}`;
+    tab.textContent = location;
+    tab.setAttribute("aria-pressed", String(location === activeLocation));
+    tab.addEventListener("click", () => {
+      activeLocation = location;
+      renderStorage();
+    });
+    tabs.append(tab);
+  }
+
+  const prefix = `${activeLocation} / Rack 1 /`;
+  const occupied = samples.filter((sample) => String(sample.location || "").startsWith(prefix)).length;
+  document.querySelector("#active-location-name").textContent = activeLocation;
+  document.querySelector("#location-capacity").textContent = `${occupied} / ${SHELVES.length * SLOTS_PER_SHELF} occupied`;
+  const state = document.querySelector("#location-state");
+  state.textContent = occupied === 0 ? "EMPTY" : occupied === SHELVES.length * SLOTS_PER_SHELF ? "FULL" : "IN USE";
+  state.className = `location-state${occupied === 0 ? " empty" : occupied === SHELVES.length * SLOTS_PER_SHELF ? " full" : ""}`;
+
+  const rack = document.querySelector("#rack-shelves");
+  rack.replaceChildren();
+  for (const [shelfIndex, shelf] of SHELVES.entries()) {
+    const row = document.createElement("div");
+    row.className = "rack-shelf-row";
+    const label = document.createElement("div");
+    label.className = `shelf-label shelf-label-${shelfIndex}`;
+    const shelfName = document.createElement("strong");
+    shelfName.textContent = shelf;
+    const shelfCount = document.createElement("span");
+    const shelfOccupied = samples.filter((sample) => String(sample.location || "").startsWith(`${prefix}${shelf} /`)).length;
+    shelfCount.textContent = `${shelfOccupied} / ${SLOTS_PER_SHELF}`;
+    label.append(shelfName, shelfCount);
+
+    const slots = document.createElement("div");
+    slots.className = "rack-slots";
+    for (let slotNumber = 1; slotNumber <= SLOTS_PER_SHELF; slotNumber++) {
+      const locationKey = getSlotKey(activeLocation, shelf, slotNumber);
+      const sample = samples.find((item) => item.location === locationKey);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `rack-slot${sample ? " occupied" : ""}`;
+      button.setAttribute("aria-label", sample
+        ? `${locationKey}, occupied by ${sample.id}`
+        : `${locationKey}, empty. Assign a sample.`);
+      const slotNumberLabel = document.createElement("span");
+      slotNumberLabel.className = "slot-number";
+      slotNumberLabel.textContent = String(slotNumber).padStart(2, "0");
+      button.append(slotNumberLabel);
+      if (sample) {
+        const idLabel = document.createElement("span");
+        idLabel.className = "slot-sample-id";
+        idLabel.textContent = sample.id.slice(-3);
+        button.append(idLabel);
+        button.title = `${sample.partName} · ${sample.id}`;
+      } else {
+        const plus = document.createElement("span");
+        plus.className = "slot-plus";
+        plus.textContent = "+";
+        button.append(plus);
+        button.title = "Assign a sample to this slot";
+      }
+      button.addEventListener("click", () => openRackSlot(locationKey));
+      slots.append(button);
+    }
+    row.append(label, slots);
+    rack.append(row);
+  }
+}
+
+function openRackSlot(locationKey) {
+  activeSlot = locationKey;
+  const occupant = samples.find((sample) => sample.location === locationKey);
+  document.querySelector("#slot-dialog-location").textContent = locationKey;
+  document.querySelector("#slot-dialog-title").textContent = occupant ? "Sample stored here" : "Assign a sample";
+  document.querySelector("#slot-assign-form").hidden = Boolean(occupant);
+  document.querySelector("#occupied-slot-details").hidden = !occupant;
+  if (occupant) {
+    occupiedSampleId = occupant.id;
+    document.querySelector("#occupied-sample-id").textContent = occupant.id;
+    document.querySelector("#occupied-sample-name").textContent = `${occupant.partName} · ${occupant.partNumber}`;
+  } else {
+    occupiedSampleId = "";
+    const select = document.querySelector("#slot-sample-select");
+    select.replaceChildren();
+    const unassigned = samples.filter((sample) => !sample.location);
+    for (const sample of unassigned) {
+      const option = document.createElement("option");
+      option.value = sample.id;
+      option.textContent = `${sample.id} — ${sample.partName} (${sample.partNumber})`;
+      select.append(option);
+    }
+    document.querySelector("#slot-empty-message").hidden = unassigned.length > 0;
+    document.querySelector("#assign-slot-button").disabled = unassigned.length === 0;
+  }
+  slotDialog.showModal();
+}
+
 function openForm() {
   form.reset();
   form.elements.receivedDate.value = new Date().toISOString().slice(0, 10);
@@ -201,7 +339,10 @@ function refreshBarcodePreview() {
 
 function openLabel(sample) {
   document.querySelector("#label-part").textContent = `${sample.partName} (${sample.partNumber})`;
-  document.querySelector("#label-description").textContent = sample.lotNumber ? `Lot / batch: ${sample.lotNumber}` : "Sample received for testing";
+  const labelDetails = [];
+  if (sample.lotNumber) labelDetails.push(`Lot / batch: ${sample.lotNumber}`);
+  if (sample.location) labelDetails.push(sample.location);
+  document.querySelector("#label-description").textContent = labelDetails.join(" · ") || "Sample received for testing";
   document.querySelector("#label-id").textContent = sample.id;
   document.querySelector("#label-supplier").textContent = sample.supplier;
   document.querySelector("#label-received-by").textContent = `Received by: ${sample.receivedBy || "—"}`;
@@ -343,6 +484,7 @@ function exportExcel() {
     Supplier: sample.supplier,
     "Lot / Batch Number": sample.lotNumber,
     "Received By": sample.receivedBy,
+    Location: sample.location || "Unassigned",
     "Quantity Received": sample.quantity,
     "Unit Number": sample.unitNumber || 1,
     "Received Date": sample.receivedDate,
@@ -399,16 +541,89 @@ form.addEventListener("submit", (event) => {
   showToast(`${created.length} sample${created.length > 1 ? "s" : ""} saved with unique barcodes.`);
 });
 
+document.querySelector("#slot-assign-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const sample = samples.find((item) => item.id === document.querySelector("#slot-sample-select").value);
+  if (!sample || sample.location) {
+    showToast("That sample is no longer available to assign.");
+    slotDialog.close();
+    return;
+  }
+  sample.location = activeSlot;
+  if (!saveSamples()) {
+    delete sample.location;
+    return;
+  }
+  slotDialog.close();
+  renderSamples();
+  renderStorage();
+  showToast(`${sample.id} assigned to ${activeSlot}.`);
+});
+
+document.querySelector("#remove-from-slot-button").addEventListener("click", () => {
+  const sample = samples.find((item) => item.id === occupiedSampleId);
+  if (!sample) {
+    slotDialog.close();
+    return;
+  }
+  const previousLocation = sample.location;
+  delete sample.location;
+  if (!saveSamples()) {
+    sample.location = previousLocation;
+    return;
+  }
+  slotDialog.close();
+  renderSamples();
+  renderStorage();
+  showToast(`${sample.id} removed from its rack slot.`);
+});
+
+document.querySelector("#print-stored-label-button").addEventListener("click", () => {
+  const sample = samples.find((item) => item.id === occupiedSampleId);
+  if (!sample) return;
+  slotDialog.close();
+  openLabel(sample);
+});
+
+document.querySelector("#add-location-button").addEventListener("click", () => {
+  const numbers = locations
+    .map((location) => /^Location (\d+)$/.exec(location))
+    .filter(Boolean)
+    .map((match) => Number(match[1]));
+  const nextNumber = numbers.length ? Math.max(...numbers) + 1 : 1;
+  const location = `Location ${nextNumber}`;
+  locations.push(location);
+  if (!saveLocations()) {
+    locations.pop();
+    return;
+  }
+  activeLocation = location;
+  renderStorage();
+  showToast(`${location} added with 30 empty rack slots.`);
+});
+
 document.querySelector("#today-date").textContent = new Intl.DateTimeFormat("en-IN", {
   weekday: "short", day: "2-digit", month: "short", year: "numeric"
 }).format(new Date());
 document.querySelector("#new-sample-button").addEventListener("click", openForm);
 document.querySelector("#empty-add-button").addEventListener("click", openForm);
+for (const link of document.querySelectorAll(".nav-link")) {
+  link.addEventListener("click", (event) => {
+    document.querySelectorAll(".nav-link").forEach((item) => item.classList.toggle("active", item === link));
+    if (link.hash === "#intake") {
+      event.preventDefault();
+      openForm();
+    }
+  });
+}
 document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
 document.querySelector("#cancel-dialog").addEventListener("click", () => dialog.close());
 document.querySelector("#search-input").addEventListener("input", renderSamples);
 document.querySelector("#export-button").addEventListener("click", exportExcel);
 document.querySelector("#close-label").addEventListener("click", () => labelDialog.close());
 document.querySelector("#close-label-bottom").addEventListener("click", () => labelDialog.close());
+document.querySelector("#close-slot-dialog").addEventListener("click", () => slotDialog.close());
+document.querySelector("#cancel-slot-dialog").addEventListener("click", () => slotDialog.close());
 document.querySelector("#print-label").addEventListener("click", () => window.print());
 renderSamples();
+renderStorage();
