@@ -38,7 +38,7 @@ function saveSamples() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
   } catch (error) {
     console.error("Could not save samples.", error);
-    showToast("Browser storage full hai. Purane records hata kar phir try karein.");
+    showToast("Browser storage is full. Remove older records and try again.");
     return false;
   }
   return true;
@@ -51,14 +51,14 @@ function nextId() {
     String(date.getMonth() + 1).padStart(2, "0"),
     String(date.getDate()).padStart(2, "0")
   ].join("");
-  const count = samples.filter((sample) => sample.id.startsWith(`JE-${stamp}-`)).length + 1;
-  return `JE-${stamp}-${String(count).padStart(4, "0")}`;
+  const count = samples.filter((sample) => sample.id.startsWith(`RD-${stamp}-`)).length + 1;
+  return `RD-${stamp}-${String(count).padStart(4, "0")}`;
 }
 
 function drawBarcode(svg, value, height = 48) {
   const text = value.toUpperCase();
   if ([...text].some((char) => !CODE39[char] || char === "*")) {
-    throw new Error("Barcode ID mein unsupported characters hain.");
+    throw new Error("The barcode ID contains unsupported characters.");
   }
   const modules = [];
   for (const char of `*${text}*`) {
@@ -164,12 +164,12 @@ function renderSamples() {
   document.querySelector("#empty-state").classList.toggle("visible", !hasMatches);
   document.querySelector("table").hidden = !hasMatches;
   if (hasSamples && !hasMatches) {
-    document.querySelector("#empty-state strong").textContent = "Koi matching sample nahi mila";
-    document.querySelector("#empty-state p").textContent = "Search mein doosra part number, supplier ya barcode ID try karein.";
+    document.querySelector("#empty-state strong").textContent = "No matching samples found";
+    document.querySelector("#empty-state p").textContent = "Try another part number, supplier, or barcode ID.";
     document.querySelector("#empty-add-button").hidden = true;
   } else {
-    document.querySelector("#empty-state strong").textContent = "Abhi koi sample nahi hai";
-    document.querySelector("#empty-state p").textContent = "Incoming part ka record banane ke liye “Receive a part” click karein.";
+    document.querySelector("#empty-state strong").textContent = "No samples yet";
+    document.querySelector("#empty-state p").textContent = "Select “Receive a part” to add an incoming part.";
     document.querySelector("#empty-add-button").hidden = false;
   }
   document.querySelector("#total-count").textContent = String(samples.length);
@@ -326,7 +326,7 @@ function makeWorkbook(rows) {
 
 function exportExcel() {
   if (!samples.length) {
-    showToast("Export se pehle kam se kam ek sample add karein.");
+    showToast("Add at least one sample before exporting.");
     return;
   }
   const rows = samples.map((sample) => ({
@@ -344,10 +344,10 @@ function exportExcel() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "Jay-Eknath-Sample-Register.xlsx";
+  link.download = "R-and-D-Testing-Lab-Sample-Register.xlsx";
   link.click();
   URL.revokeObjectURL(url);
-  showToast("Excel file download ho rahi hai.");
+  showToast("Your Excel file is downloading.");
 }
 
 form.addEventListener("submit", (event) => {
@@ -367,7 +367,7 @@ form.addEventListener("submit", (event) => {
     createdAt: new Date().toISOString()
   };
   if (!sample.partNumber || !sample.partName || !sample.supplier || !Number.isInteger(sample.quantity) || sample.quantity < 1) {
-    document.querySelector("#form-error").textContent = "Required details check karein; quantity 1 ya usse zyada honi chahiye.";
+    document.querySelector("#form-error").textContent = "Check the required details. Quantity must be at least 1.";
     return;
   }
   samples = [sample, ...samples];
@@ -378,7 +378,7 @@ form.addEventListener("submit", (event) => {
   dialog.close();
   renderSamples();
   openLabel(sample);
-  showToast("Sample save ho gaya aur barcode ready hai.");
+  showToast("Sample saved and barcode generated.");
 });
 
 document.querySelector("#today-date").textContent = new Intl.DateTimeFormat("en-IN", {
