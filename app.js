@@ -51,8 +51,14 @@ function nextId() {
     String(date.getMonth() + 1).padStart(2, "0"),
     String(date.getDate()).padStart(2, "0")
   ].join("");
-  const count = samples.filter((sample) => sample.id.startsWith(`RD-${stamp}-`)).length + 1;
-  return `RD-${stamp}-${String(count).padStart(4, "0")}`;
+  const prefix = `TTR-${stamp}-`;
+  const serialNumbers = samples
+    .filter((sample) => String(sample.id || "").startsWith(prefix))
+    .map((sample) => /^TTR-\d{8}-(\d{3,})$/.exec(sample.id))
+    .filter((match) => match)
+    .map((match) => Number(match[1]));
+  const count = serialNumbers.length ? Math.max(...serialNumbers) + 1 : 1;
+  return `${prefix}${String(count).padStart(3, "0")}`;
 }
 
 function drawBarcode(svg, value, height = 48) {
@@ -104,7 +110,7 @@ function renderSamples() {
   const body = document.querySelector("#sample-table-body");
   const query = document.querySelector("#search-input").value.trim().toLowerCase();
   const filtered = samples.filter((sample) =>
-    [sample.partNumber, sample.partName, sample.supplier, sample.id, sample.lotNumber]
+    [sample.partNumber, sample.partName, sample.supplier, sample.receivedBy, sample.id, sample.lotNumber]
       .some((value) => String(value || "").toLowerCase().includes(query))
   );
   body.replaceChildren();
@@ -125,7 +131,7 @@ function renderSamples() {
     details.append(name, number);
     part.append(icon, details);
     partCell.append(part);
-    row.append(partCell, createCell(sample.supplier), createCell(formatDate(sample.receivedDate)));
+    row.append(partCell, createCell(sample.supplier), createCell(sample.receivedBy || "—"), createCell(formatDate(sample.receivedDate)));
 
     const statusCell = document.createElement("td");
     const status = document.createElement("select");
@@ -198,6 +204,7 @@ function openLabel(sample) {
   document.querySelector("#label-description").textContent = sample.lotNumber ? `Lot / batch: ${sample.lotNumber}` : "Sample received for testing";
   document.querySelector("#label-id").textContent = sample.id;
   document.querySelector("#label-supplier").textContent = sample.supplier;
+  document.querySelector("#label-received-by").textContent = `Received by: ${sample.receivedBy || "—"}`;
   document.querySelector("#label-date").textContent = formatDate(sample.receivedDate);
   drawBarcode(document.querySelector("#label-barcode"), sample.id, 95);
   labelDialog.showModal();
@@ -335,6 +342,7 @@ function exportExcel() {
     "Part Name": sample.partName,
     Supplier: sample.supplier,
     "Lot / Batch Number": sample.lotNumber,
+    "Received By": sample.receivedBy,
     "Quantity Received": sample.quantity,
     "Received Date": sample.receivedDate,
     "Testing Status": STATUS_LABELS[sample.status] || STATUS_LABELS.pending,
@@ -360,13 +368,14 @@ form.addEventListener("submit", (event) => {
     partName: String(values.get("partName")).trim(),
     supplier: String(values.get("supplier")).trim(),
     lotNumber: String(values.get("lotNumber")).trim(),
+    receivedBy: String(values.get("receivedBy")).trim(),
     quantity: Number(values.get("quantity")),
     receivedDate: String(values.get("receivedDate")),
     notes: String(values.get("notes")).trim(),
     status: "pending",
     createdAt: new Date().toISOString()
   };
-  if (!sample.partNumber || !sample.partName || !sample.supplier || !Number.isInteger(sample.quantity) || sample.quantity < 1) {
+  if (!sample.partNumber || !sample.partName || !sample.supplier || !sample.receivedBy || !Number.isInteger(sample.quantity) || sample.quantity < 1) {
     document.querySelector("#form-error").textContent = "Check the required details. Quantity must be at least 1.";
     return;
   }

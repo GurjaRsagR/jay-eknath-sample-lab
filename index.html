@@ -86,7 +86,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>PART / SAMPLE</th><th>SUPPLIER</th><th>RECEIVED</th><th>STATUS</th><th>BARCODE ID</th></tr></thead>
+                <thead><tr><th>PART / SAMPLE</th><th>SUPPLIER</th><th>RECEIVED BY</th><th>RECEIVED</th><th>STATUS</th><th>BARCODE ID</th></tr></thead>
                 <tbody id="sample-table-body"></tbody>
               </table>
               <div class="empty-state" id="empty-state">
@@ -123,6 +123,7 @@
           <label>Part name <span class="required">*</span><input name="partName" required maxlength="80" placeholder="e.g. Brake bracket"></label>
           <label>Supplier <span class="required">*</span><input name="supplier" required maxlength="80" placeholder="Supplier name"></label>
           <label>Lot / batch number<input name="lotNumber" maxlength="40" placeholder="e.g. LOT-1008"></label>
+          <label>Received by <span class="required">*</span><input name="receivedBy" required maxlength="80" placeholder="Employee name"></label>
           <label>Quantity received <span class="required">*</span><input name="quantity" type="number" min="1" step="1" required value="1"></label>
           <label>Received date <span class="required">*</span><input name="receivedDate" type="date" required></label>
           <label class="full-width">Testing notes<textarea name="notes" rows="3" maxlength="300" placeholder="Condition, test requirements, or other notes..."></textarea></label>
@@ -144,7 +145,7 @@
         <p class="label-description" id="label-description"></p>
         <svg id="label-barcode" role="img" aria-label="Sample barcode"></svg>
         <strong class="label-id" id="label-id"></strong>
-        <div class="label-meta"><span id="label-supplier"></span><span id="label-date"></span></div>
+        <div class="label-meta"><span id="label-supplier"></span><span id="label-received-by"></span><span id="label-date"></span></div>
         <div class="modal-actions"><button class="button button-secondary" type="button" id="close-label-bottom">Close</button><button class="button button-primary" type="button" id="print-label">Print label <span>⎙</span></button></div>
       </div>
     </dialog>
