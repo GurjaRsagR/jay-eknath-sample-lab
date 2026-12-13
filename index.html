@@ -7,8 +7,8 @@
     <meta name="application-name" content="Tata Toyo Radiator R&amp;D Testing Lab">
     <title>Tata Toyo Radiator | R&amp;D Testing Lab</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23eeeaff'/%3E%3Ctext x='20' y='25' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%236959df'%3ERD%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=storage-map-1">
-    <script src="app.js?v=storage-map-1" defer></script>
+    <link rel="stylesheet" href="styles.css?v=rack-motion-1">
+    <script src="app.js?v=rack-motion-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -106,7 +106,7 @@
               <li><span class="guide-number">01</span><div><strong>Enter part details</strong><p>Add the part number, supplier, quantity, and lot details.</p></div></li>
               <li><span class="guide-number">02</span><div><strong>Generate a barcode</strong><p>A unique ID is generated automatically. Print the label.</p></div></li>
               <li><span class="guide-number">03</span><div><strong>Export to Excel</strong><p>Download all sample records as an .xlsx file.</p></div></li>
-              <li><span class="guide-number">04</span><div><strong>Assign a rack location</strong><p>Choose a location and tap an empty shelf slot.</p></div></li>
+              <li><span class="guide-number">04</span><div><strong>Assign a rack location</strong><p>Drag a sample onto a slot, or tap a slot to assign it.</p></div></li>
             </ol>
             <div class="privacy-note"><span>●</span> Data is saved in this browser.</div>
           </aside>
@@ -128,9 +128,11 @@
             <div class="storage-counts"><span id="location-capacity">0 / 30 occupied</span><span id="location-state" class="location-state">EMPTY</span></div>
           </div>
           <div class="rack">
-            <div class="rack-topline"><span>INDUSTRIAL RACK 01</span><span>CAPACITY · 30 SAMPLES</span></div>
+            <button class="rack-topline rack-toggle" id="rack-toggle" type="button" aria-expanded="false">
+              <span>INDUSTRIAL RACK 01</span><span id="rack-action-text">TAP TO OPEN · CAPACITY 30</span>
+            </button>
             <div id="rack-shelves" class="rack-shelves"></div>
-            <div class="rack-foot"><span>RACK 1</span><span>Tap any empty slot to place a sample</span></div>
+            <div class="rack-foot"><span>RACK 1</span><span id="rack-foot-hint">Open the rack to view its three shelves</span></div>
           </div>
           <div class="rack-legend"><span><i class="legend-dot slot-empty-dot"></i> Empty slot</span><span><i class="legend-dot slot-full-dot"></i> Occupied</span><span><i class="legend-dot slot-selected-dot"></i> Select to assign</span></div>
         </section>

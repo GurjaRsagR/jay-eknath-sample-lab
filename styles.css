@@ -1035,3 +1035,150 @@ tbody tr:hover { background: rgba(74, 109, 162, .12); }
   .rack-topline,
   .rack-foot { font-size: 7px; }
 }
+
+.location-cell { min-width: 148px; }
+
+.location-link {
+  max-width: 230px;
+  padding: 0;
+  overflow: hidden;
+  color: #7de8ff;
+  border: 0;
+  background: none;
+  font: 700 9px "DM Sans", sans-serif;
+  text-align: left;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 12px rgba(57, 204, 255, .22);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.location-link:hover { color: #c6f7ff; text-decoration: underline; }
+tbody tr[draggable="true"] { cursor: grab; }
+tbody tr.dragging { opacity: .42; }
+
+.rack-toggle {
+  width: 100%;
+  padding: 1px 2px 9px;
+  color: #82eaff;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rack-toggle:hover span:last-child { color: #d7fbff; }
+.rack-toggle:focus-visible { outline: 2px solid #65e6fa; outline-offset: 3px; border-radius: 4px; }
+
+.rack-shelves {
+  visibility: hidden;
+}
+
+.rack-shelves.open,
+.rack-shelves.closing { visibility: visible; }
+
+.rack-shelf-row {
+  display: block;
+  max-height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  opacity: 0;
+}
+
+.rack-shelf-drawer {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 9px;
+  min-height: 64px;
+  padding: 7px;
+  border: 1px solid rgba(118, 171, 207, .30);
+  border-bottom: 4px solid rgba(117, 153, 182, .62);
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(26, 44, 66, .75), rgba(13, 25, 43, .76));
+  box-shadow: 0 5px 10px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+.rack-shelves.open .rack-shelf-row {
+  max-height: 140px;
+  opacity: 1;
+  animation: shelfDoorOpen .46s cubic-bezier(.2,.8,.25,1) both;
+  animation-delay: var(--open-delay);
+}
+
+.rack-shelves.closing .rack-shelf-row {
+  animation: shelfDoorClose .36s ease-in both;
+  animation-delay: var(--close-delay);
+}
+
+.rack-shelves.open .shelf-label { grid-column: 1; }
+.rack-shelves.open .rack-slots { grid-column: 2; }
+
+.rack-slot.drag-over {
+  transform: translateY(-3px) scale(1.05);
+  color: #efffff;
+  border: 1px solid #8ef7ff;
+  background: linear-gradient(145deg, rgba(0, 222, 243, .46), rgba(121, 82, 244, .56));
+  box-shadow: 0 0 0 3px rgba(85, 227, 255, .17), 0 0 28px rgba(44, 208, 255, .50);
+  animation: targetPulse .7s ease-in-out infinite alternate;
+}
+
+.rack-slot.location-highlight {
+  z-index: 1;
+  position: relative;
+  color: #fff;
+  border: 2px solid #fff28a;
+  background: linear-gradient(145deg, #6e52ed, #00aeca);
+  box-shadow: 0 0 0 5px rgba(255, 242, 138, .20), 0 0 32px 12px rgba(82, 218, 255, .70);
+  animation: locationBlink .65s ease-in-out 3;
+}
+
+.rack-slot.location-highlight .slot-number,
+.rack-slot.location-highlight .slot-plus,
+.rack-slot.location-highlight .slot-sample-id { color: #fff; }
+
+@keyframes shelfDoorOpen {
+  from { max-height: 0; opacity: 0; transform: translateY(14px) scale(.97); }
+  to { max-height: 140px; opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shelfDoorClose {
+  from { max-height: 140px; opacity: 1; transform: translateY(0) scale(1); }
+  to { max-height: 0; opacity: 0; transform: translateY(12px) scale(.97); }
+}
+
+@keyframes locationBlink {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.9); }
+}
+
+@keyframes targetPulse {
+  from { box-shadow: 0 0 0 2px rgba(85, 227, 255, .12), 0 0 14px rgba(44, 208, 255, .24); }
+  to { box-shadow: 0 0 0 4px rgba(85, 227, 255, .24), 0 0 25px rgba(44, 208, 255, .54); }
+}
+
+@media (max-width: 900px) {
+  .rack-shelf-drawer { grid-template-columns: 95px minmax(0, 1fr); gap: 6px; }
+  .rack-shelves.open .rack-shelf-row { max-height: 110px; }
+}
+
+@media (max-width: 600px) {
+  .location-link { max-width: 170px; }
+  .rack-shelf-drawer { grid-template-columns: 1fr; gap: 7px; padding: 6px; }
+  .rack-shelves.open .rack-shelf-row { max-height: 130px; }
+  .rack-shelves.open .shelf-label { grid-column: 1; }
+  .rack-shelves.open .rack-slots { grid-column: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rack-shelves.open .rack-shelf-row,
+  .rack-shelves.closing .rack-shelf-row,
+  .rack-slot.drag-over,
+  .rack-slot.location-highlight {
+    animation: none;
+  }
+}

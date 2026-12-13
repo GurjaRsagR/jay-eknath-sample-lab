@@ -28,6 +28,7 @@ let locations = loadLocations();
 let activeLocation = locations[0];
 let activeSlot = "";
 let occupiedSampleId = "";
+let rackAnimationTimer;
 let toastTimer;
 
 function loadSamples() {
@@ -163,7 +164,28 @@ function renderSamples() {
     details.append(name, number);
     part.append(icon, details);
     partCell.append(part);
-    row.append(partCell, createCell(sample.supplier), createCell(sample.receivedBy || "—"), createCell(sample.location || "Unassigned"), createCell(formatDate(sample.receivedDate)));
+    const locationCell = createCell("", "location-cell");
+    if (sample.location) {
+      const locationLink = document.createElement("button");
+      locationLink.type = "button";
+      locationLink.className = "location-link";
+      locationLink.textContent = sample.location;
+      locationLink.setAttribute("aria-label", `Find ${sample.id} at ${sample.location}`);
+      locationLink.addEventListener("click", () => focusRackSlot(sample.location));
+      locationCell.append(locationLink);
+    } else {
+      locationCell.textContent = "Unassigned";
+    }
+    row.append(partCell, createCell(sample.supplier), createCell(sample.receivedBy || "—"), locationCell, createCell(formatDate(sample.receivedDate)));
+    row.draggable = !sample.location;
+    if (row.draggable) {
+      row.addEventListener("dragstart", (event) => {
+        event.dataTransfer.setData("text/plain", sample.id);
+        event.dataTransfer.effectAllowed = "move";
+        row.classList.add("dragging");
+      });
+      row.addEventListener("dragend", () => row.classList.remove("dragging"));
+    }
 
     const statusCell = document.createElement("td");
     const status = document.createElement("select");
@@ -220,6 +242,71 @@ function getSlotKey(location, shelf, slotNumber) {
   return `${location} / Rack 1 / ${shelf} / Slot ${String(slotNumber).padStart(2, "0")}`;
 }
 
+function setRackOpen(open) {
+  const rackShelves = document.querySelector("#rack-shelves");
+  const toggle = document.querySelector("#rack-toggle");
+  clearTimeout(rackAnimationTimer);
+  if (open) {
+    rackShelves.classList.remove("closing");
+    rackShelves.classList.add("open");
+    toggle.setAttribute("aria-expanded", "true");
+    document.querySelector("#rack-action-text").textContent = "TAP TO CLOSE";
+    document.querySelector("#rack-foot-hint").textContent = "Tap an empty slot or drop a sample here";
+    return;
+  }
+  rackShelves.classList.remove("open");
+  rackShelves.classList.add("closing");
+  toggle.setAttribute("aria-expanded", "false");
+  document.querySelector("#rack-action-text").textContent = "TAP TO OPEN · CAPACITY 30";
+  document.querySelector("#rack-foot-hint").textContent = "Open the rack to view its three shelves";
+  rackAnimationTimer = setTimeout(() => rackShelves.classList.remove("closing"), 650);
+}
+
+function focusRackSlot(locationKey) {
+  const locationName = locationKey.split(" / Rack 1 / ")[0];
+  if (!locations.includes(locationName)) {
+    showToast("This sample points to a location that is not available.");
+    return;
+  }
+  activeLocation = locationName;
+  renderStorage();
+  setRackOpen(true);
+  document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.hash === "#storage"));
+  history.replaceState(null, "", "#storage");
+  document.querySelector("#storage").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => {
+    const slot = [...document.querySelectorAll(".rack-slot")].find((button) => button.dataset.locationKey === locationKey);
+    if (!slot) return;
+    slot.scrollIntoView({ behavior: "smooth", block: "center" });
+    slot.classList.remove("location-highlight");
+    void slot.offsetWidth;
+    slot.classList.add("location-highlight");
+    setTimeout(() => slot.classList.remove("location-highlight"), 2400);
+  }, 820);
+}
+
+function assignSampleToSlot(sampleId, locationKey) {
+  const sample = samples.find((item) => item.id === sampleId);
+  if (!sample || sample.location) {
+    showToast("That sample is no longer available to assign.");
+    return false;
+  }
+  if (samples.some((item) => item.location === locationKey)) {
+    showToast("That rack slot is already occupied.");
+    renderStorage();
+    return false;
+  }
+  sample.location = locationKey;
+  if (!saveSamples()) {
+    delete sample.location;
+    return false;
+  }
+  renderSamples();
+  renderStorage();
+  showToast(`${sample.id} assigned to ${locationKey}.`);
+  return true;
+}
+
 function renderStorage() {
   const tabs = document.querySelector("#location-tabs");
   tabs.replaceChildren();
@@ -249,6 +336,9 @@ function renderStorage() {
   for (const [shelfIndex, shelf] of SHELVES.entries()) {
     const row = document.createElement("div");
     row.className = "rack-shelf-row";
+    row.style.setProperty("--shelf-index", String(shelfIndex));
+    row.style.setProperty("--open-delay", `${(SHELVES.length - shelfIndex - 1) * 120}ms`);
+    row.style.setProperty("--close-delay", `${shelfIndex * 120}ms`);
     const label = document.createElement("div");
     label.className = `shelf-label shelf-label-${shelfIndex}`;
     const shelfName = document.createElement("strong");
@@ -266,6 +356,7 @@ function renderStorage() {
       const button = document.createElement("button");
       button.type = "button";
       button.className = `rack-slot${sample ? " occupied" : ""}`;
+      button.dataset.locationKey = locationKey;
       button.setAttribute("aria-label", sample
         ? `${locationKey}, occupied by ${sample.id}`
         : `${locationKey}, empty. Assign a sample.`);
@@ -287,9 +378,24 @@ function renderStorage() {
         button.title = "Assign a sample to this slot";
       }
       button.addEventListener("click", () => openRackSlot(locationKey));
+      button.addEventListener("dragover", (event) => {
+        if (sample) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        button.classList.add("drag-over");
+      });
+      button.addEventListener("dragleave", () => button.classList.remove("drag-over"));
+      button.addEventListener("drop", (event) => {
+        event.preventDefault();
+        button.classList.remove("drag-over");
+        assignSampleToSlot(event.dataTransfer.getData("text/plain"), locationKey);
+      });
       slots.append(button);
     }
-    row.append(label, slots);
+    const drawer = document.createElement("div");
+    drawer.className = "rack-shelf-drawer";
+    drawer.append(label, slots);
+    row.append(drawer);
     rack.append(row);
   }
 }
@@ -544,20 +650,8 @@ form.addEventListener("submit", (event) => {
 document.querySelector("#slot-assign-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const sample = samples.find((item) => item.id === document.querySelector("#slot-sample-select").value);
-  if (!sample || sample.location) {
-    showToast("That sample is no longer available to assign.");
-    slotDialog.close();
-    return;
-  }
-  sample.location = activeSlot;
-  if (!saveSamples()) {
-    delete sample.location;
-    return;
-  }
+  if (!sample || !assignSampleToSlot(sample.id, activeSlot)) return;
   slotDialog.close();
-  renderSamples();
-  renderStorage();
-  showToast(`${sample.id} assigned to ${activeSlot}.`);
 });
 
 document.querySelector("#remove-from-slot-button").addEventListener("click", () => {
@@ -600,6 +694,10 @@ document.querySelector("#add-location-button").addEventListener("click", () => {
   activeLocation = location;
   renderStorage();
   showToast(`${location} added with 30 empty rack slots.`);
+});
+
+document.querySelector("#rack-toggle").addEventListener("click", () => {
+  setRackOpen(!document.querySelector("#rack-shelves").classList.contains("open"));
 });
 
 document.querySelector("#today-date").textContent = new Intl.DateTimeFormat("en-IN", {
